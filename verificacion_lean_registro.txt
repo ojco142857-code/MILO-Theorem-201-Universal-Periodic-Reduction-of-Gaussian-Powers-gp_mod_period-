@@ -1,0 +1,16 @@
+﻿=== VERIFICACION LEAN 4.36.0 + MATHLIB (SERIE, LEAN_NUM_THREADS=1, -j 1) ===
+FECHA_LOCAL_HONDA: 2026-12-19 20:35:13
+ARCHIVO_1: Teorema201ReduccionPeriodica.lean
+'MILO.CierreFamilia_5a_17_661.Bloque1.gp_mod_period' depends on axioms: [propext, Quot.sound]
+EXIT_CODE_1: 0
+
+ARCHIVO_2: Teorema201ReduccionPeriodicaVerificado.lean
+'MILO.Teorema201.gp_mod_period' depends on axioms: [propext, Quot.sound]
+'MILO.Teorema201.reduccion_congruencia_y_potencias' depends on axioms: [propext, Quot.sound]
+'MILO.Teorema201.reduccion_semiperiodo_signo' depends on axioms: [propext, Quot.sound]
+'MILO.Teorema201.instanciacion_codigo1_mod7_y_mod191' depends on axioms: [propext, Quot.sound]
+'MILO.Teorema201.necesidad_hipotesis_hT_teorema_201' depends on axioms: [propext]
+'MILO.Teorema201.teorema_201_maestro' depends on axioms: [propext, Quot.sound]
+EXIT_CODE_2: 0
+
+LEAN_ACTIVOS: 0

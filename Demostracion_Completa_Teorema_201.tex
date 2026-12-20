@@ -1,0 +1,236 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,url}
+
+\setlength{\hoffset}{0cm}
+\setlength{\voffset}{0cm}
+\setlength{\oddsidemargin}{-0.04cm}
+\setlength{\evensidemargin}{-0.04cm}
+\setlength{\textwidth}{16cm}
+\setlength{\topmargin}{-0.04cm}
+\setlength{\headheight}{0cm}
+\setlength{\headsep}{0cm}
+\setlength{\textheight}{24.7cm}
+\setlength{\footskip}{1cm}
+\setlength{\emergencystretch}{3em}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
+
+\title{Demostraci\'on Completa del Teorema \#201 de MILO:\\
+Reducci\'on Peri\'odica Universal de Potencias Gaussianas, Semiper\'iodos con Signo e Instanciaci\'on en $\mathbb{Z}/7\mathbb{Z}$ y $\mathbb{Z}/191\mathbb{Z}$\\[0.35em]
+\large Teorema \#201 del \'Indice Maestro de MILO (\texttt{gp\_mod\_period})}
+\author{Guillermo Antonio Rojas Avil\'es\\
+MILO, Honda, Tolima, Colombia\\
+\url{https://cuadradosmagicos3x3.com/}}
+\date{19 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\section{Introducci\'on y alcance del resultado}
+
+Este documento expone la demostraci\'on paso a paso, autocontenida y puramente constructiva del \textbf{Teorema \#201 del \'Indice Maestro de MILO} (\path{gp_mod_period}), perteneciente al Bloque Modular 1 del C\'odigo \#1 en el Nivel 3 (\path{FORMAL_N3/Codigo01_MILO661_Bloque1_Mod7_Normas_Barrera.lean}, l\'ineas 63--70), dentro del proyecto MILO sobre cuadrados m\'agicos $3\times 3$ de nueve cuadrados perfectos estrictamente positivos ($+z^2 > 0$, $z \in \mathbb{Z}_{>0}$, ocho sumas m\'agicas iguales a $3E$, entradas distintas y primitividad).
+
+\paragraph{Enunciado completo del Teorema \#201 y de sus cuatro motores.}
+Sea $R$ un anillo conmutativo y $G(R) = R \times R$ dotado de las operaciones
+\[
+  \mathrm{gm}\bigl((a, b), (c, d)\bigr) = (ac - bd,\; ad + bc), \qquad
+  \mathrm{gn}(a, b) = (-a, -b),
+\]
+y de la potenciaci\'on recursiva $\mathrm{gp}(z, 0) = (1, 0)$, $\mathrm{gp}(z, n + 1) = \mathrm{gm}(\mathrm{gp}(z, n), z)$. Demostramos:
+\begin{enumerate}
+  \item \textbf{Teorema \#201 (\path{gp_mod_period}):} si $\mathrm{gp}(z, T) = (1, 0)$, entonces $\mathrm{gp}(z, n) = \mathrm{gp}(z, n \bmod T)$ para todo $n \in \mathbb{N}$.
+  \item \textbf{Motor 1 (\path{reduccion_congruencia_y_potencias}):} bajo $\mathrm{gp}(z, T) = (1, 0)$, se cumplen $(a \bmod T = b \bmod T \implies \mathrm{gp}(z, a) = \mathrm{gp}(z, b))$, $\mathrm{gp}(z, a + Tk) = \mathrm{gp}(z, a)$ y $\mathrm{gp}(z, ab) = \mathrm{gp}(\mathrm{gp}(z, a), b)$.
+  \item \textbf{Motor 2 (\path{reduccion_semiperiodo_signo}):} si $\mathrm{gp}(z, h) = (-1, 0)$, entonces $\mathrm{gp}(z, 2h) = (1, 0)$, $\mathrm{gp}(z, n + h) = \mathrm{gn}(\mathrm{gp}(z, n))$ y $\mathrm{gp}(z, n) = \mathrm{gp}(z, n \bmod 2h)$.
+  \item \textbf{Motor 3 (\path{instanciacion_codigo1_mod7_y_mod191}):} reducci\'on exacta de $h_{5,7} = (0, 1) \in G(\mathbb{Z}/7\mathbb{Z})$ (per\'iodo $4$) y de $h_{5,191} = (15, 106) \in G(\mathbb{Z}/191\mathbb{Z})$ (per\'iodo $16$).
+  \item \textbf{Motor 4 (\path{necesidad_hipotesis_hT_teorema_201}):} testigo exacto $z = (0, 1) \in G(\mathbb{Z})$, $T = 2$, probando la necesidad estricta de $\mathrm{gp}(z, T) = (1, 0)$.
+\end{enumerate}
+
+\paragraph{Delimitaci\'on honesta del alcance.}
+La demostraci\'on certifica incondicionalmente y sin \path{Classical.choice} la reducci\'on peri\'odica universal \path{gp_mod_period} y sus cuatro motores en el Bloque 1 del C\'odigo \#1. No implica por s\'i sola el cierre global de $N_3$ ni resuelve el problema $9/9$ estrictamente positivo para centros con $\omega(E) \ge 4$.
+
+\section{Paso 1: Asociatividad de $\mathrm{gm}$, aditividad de exponentes y m\'ultiplos del per\'iodo}
+
+\paragraph{Paso 1.1 (Asociatividad de $\mathrm{gm}$).}
+Sean $x = (x_1, x_2)$, $y = (y_1, y_2)$ y $z = (z_1, z_2)$ en $G(R)$. Calculamos ambas coordenadas de $\mathrm{gm}(\mathrm{gm}(x, y), z)$:
+\begin{align*}
+  \mathrm{gm}(\mathrm{gm}(x, y), z)_1
+  &= (x_1 y_1 - x_2 y_2) z_1 - (x_1 y_2 + x_2 y_1) z_2\\
+  &= x_1 (y_1 z_1 - y_2 z_2) - x_2 (y_1 z_2 + y_2 z_1) = \mathrm{gm}(x, \mathrm{gm}(y, z))_1,\\
+  \mathrm{gm}(\mathrm{gm}(x, y), z)_2
+  &= (x_1 y_1 - x_2 y_2) z_2 + (x_1 y_2 + x_2 y_1) z_1\\
+  &= x_1 (y_1 z_2 + y_2 z_1) + x_2 (y_1 z_1 - y_2 z_2) = \mathrm{gm}(x, \mathrm{gm}(y, z))_2.
+\end{align*}
+Por extensionalidad de pares (\path{Prod.ext}), $\mathrm{gm}(\mathrm{gm}(x, y), z) = \mathrm{gm}(x, \mathrm{gm}(y, z))$.
+
+\paragraph{Paso 1.2 (Ley aditiva $\mathrm{gp}(z, a + b) = \mathrm{gm}(\mathrm{gp}(z, a), \mathrm{gp}(z, b))$).}
+Procedemos por inducci\'on sobre $b \in \mathbb{N}$:
+\begin{itemize}
+  \item \emph{Caso base ($b = 0$):} $\mathrm{gp}(z, a + 0) = \mathrm{gp}(z, a)$, y $\mathrm{gm}(\mathrm{gp}(z, a), (1, 0)) = (\mathrm{gp}(z, a)_1 \cdot 1 - \mathrm{gp}(z, a)_2 \cdot 0,\; \mathrm{gp}(z, a)_1 \cdot 0 + \mathrm{gp}(z, a)_2 \cdot 1) = \mathrm{gp}(z, a)$.
+  \item \emph{Paso inductivo ($b + 1$):} usando la definici\'on recursiva de $\mathrm{gp}$, la hip\'otesis inductiva y el Paso 1.1:
+  \begin{align*}
+    \mathrm{gp}(z, a + (b + 1))
+    &= \mathrm{gm}(\mathrm{gp}(z, a + b), z)
+     = \mathrm{gm}\bigl(\mathrm{gm}(\mathrm{gp}(z, a), \mathrm{gp}(z, b)), z\bigr)\\
+    &= \mathrm{gm}\bigl(\mathrm{gp}(z, a), \mathrm{gm}(\mathrm{gp}(z, b), z)\bigr)
+     = \mathrm{gm}(\mathrm{gp}(z, a), \mathrm{gp}(z, b + 1)).
+  \end{align*}
+\end{itemize}
+
+\paragraph{Paso 1.3 (M\'ultiplos del per\'iodo $\mathrm{gp}(z, T \cdot k) = (1, 0)$).}
+Supongamos $\mathrm{gp}(z, T) = (1, 0)$. Por inducci\'on sobre $k \in \mathbb{N}$: para $k = 0$, $\mathrm{gp}(z, 0) = (1, 0)$ por definici\'on. Para $k + 1$, como $T(k + 1) = Tk + T$, el Paso 1.2 y la hip\'otesis inductiva dan
+\[
+  \mathrm{gp}(z, T(k + 1)) = \mathrm{gm}(\mathrm{gp}(z, Tk), \mathrm{gp}(z, T)) = \mathrm{gm}((1, 0), (1, 0)) = (1, 0).
+\]
+
+\section{Paso 2: Demostraci\'on del Teorema \#201 y del Motor 1}
+
+Sea $n \in \mathbb{N}$ arbitrario y supongamos $\mathrm{gp}(z, T) = (1, 0)$. Por la identidad de la divisi\'on euclidiana en $\mathbb{N}$ (\path{Nat.mod_add_div}, v\'alida incluso cuando $T = 0$, pues $n \bmod 0 = n$ y $0 \cdot (n / 0) = 0$), se tiene
+\[
+  n = (n \bmod T) + T \cdot (n / T).
+\]
+Aplicando $\mathrm{gp}(z, \cdot)$ y los Pasos 1.2 y 1.3:
+\begin{align*}
+  \mathrm{gp}(z, n)
+  &= \mathrm{gp}\bigl(z, (n \bmod T) + T \cdot (n / T)\bigr)\\
+  &= \mathrm{gm}\bigl(\mathrm{gp}(z, n \bmod T),\; \mathrm{gp}(z, T \cdot (n / T))\bigr)\\
+  &= \mathrm{gm}\bigl(\mathrm{gp}(z, n \bmod T),\; (1, 0)\bigr)
+   = \mathrm{gp}(z, n \bmod T).
+\end{align*}
+Esto demuestra \path{gp_mod_period}. A continuaci\'on derivamos las tres identidades del Motor 1 (\path{reduccion_congruencia_y_potencias}):
+\begin{enumerate}
+  \item \textbf{Invariancia por congruencia:} si $a \bmod T = b \bmod T$, entonces por el Teorema \#201 aplicado dos veces:
+  \[
+    \mathrm{gp}(z, a) = \mathrm{gp}(z, a \bmod T) = \mathrm{gp}(z, b \bmod T) = \mathrm{gp}(z, b).
+  \]
+  \item \textbf{Desplazamiento peri\'odico:} usando los Pasos 1.2 y 1.3:
+  \[
+    \mathrm{gp}(z, a + Tk) = \mathrm{gm}(\mathrm{gp}(z, a), \mathrm{gp}(z, Tk)) = \mathrm{gm}(\mathrm{gp}(z, a), (1, 0)) = \mathrm{gp}(z, a).
+  \]
+  \item \textbf{Ley de potencias iteradas:} por inducci\'on sobre $b \in \mathbb{N}$, $\mathrm{gp}(z, a \cdot 0) = (1, 0) = \mathrm{gp}(\mathrm{gp}(z, a), 0)$, y en el paso $b + 1$:
+  \begin{align*}
+    \mathrm{gp}(z, a(b + 1)) &= \mathrm{gp}(z, ab + a) = \mathrm{gm}(\mathrm{gp}(z, ab), \mathrm{gp}(z, a))\\
+    &= \mathrm{gm}(\mathrm{gp}(\mathrm{gp}(z, a), b), \mathrm{gp}(z, a)) = \mathrm{gp}(\mathrm{gp}(z, a), b + 1).
+  \end{align*}
+\end{enumerate}
+
+\section{Paso 3: Reducci\'on de semiper\'iodo con signo (Motor 2)}
+
+Supongamos $\mathrm{gp}(z, h) = (-1, 0)$ en $G(R)$.
+\begin{enumerate}
+  \item Como $2h = h + h$, el Paso 1.2 entrega
+  \[
+    \mathrm{gp}(z, 2h) = \mathrm{gm}((-1, 0), (-1, 0)) = ((-1)(-1) - 0 \cdot 0,\; (-1)\cdot 0 + 0 \cdot (-1)) = (1, 0).
+  \]
+  \item Para todo $n \in \mathbb{N}$, escribiendo $\mathrm{gp}(z, n) = (u, v)$:
+  \[
+    \mathrm{gp}(z, n + h) = \mathrm{gm}((u, v), (-1, 0)) = (u(-1) - v \cdot 0,\; u \cdot 0 + v(-1)) = (-u, -v) = \mathrm{gn}(\mathrm{gp}(z, n)).
+  \]
+  \item Aplicando el Teorema \#201 al per\'iodo $T = 2h$ probado en el punto 1, resulta $\mathrm{gp}(z, n) = \mathrm{gp}(z, n \bmod 2h)$ para todo $n \in \mathbb{N}$.
+\end{enumerate}
+
+\section{Paso 4: Instanciaci\'on en $\mathbb{Z}/7\mathbb{Z}$ y $\mathbb{Z}/191\mathbb{Z}$, tablas completas y necesidad (Motores 3 y 4)}
+
+\paragraph{Paso 4.1 (\'Orbitas exactas de $h_{5,7}$ y $h_{5,191}$ y conexi\'on con la familia $5^a \cdot 17 \cdot 661$).}
+En el Bloque 1 del C\'odigo \#1, el factor gaussiano $(1 + 2i)^4$ se calcula directamente en $G(\mathbb{Z})$:
+\begin{align*}
+  \mathrm{gp}((1, 2), 2) &= (1^2 - 2^2,\; 2 \cdot 1 \cdot 2) = (-3, 4),\\
+  \mathrm{gp}((1, 2), 4) &= ((-3)^2 - 4^2,\; 2(-3)(4)) = (-7, -24).
+\end{align*}
+Como la norma de $(1, 2)$ es $1^2 + 2^2 = 5$, la norma de $(1, 2)^4$ es $25$. Al dividir por $(25, 0)$ m\'odulo $7$ y m\'odulo $191$ se obtienen los generadores unitarios $h_{5,7} = (0, 1) \in G(\mathbb{Z}/7\mathbb{Z})$ y $h_{5,191} = (15, 106) \in G(\mathbb{Z}/191\mathbb{Z})$:
+\begin{align*}
+  \mathrm{gm}(h_{5,7}, (25, 0)) &= (0, 25) \equiv (0, 4) \equiv (-7, -24) \pmod 7,\\
+  \mathrm{gm}(h_{5,191}, (25, 0)) &= (375, 2650) \equiv (184, 167) \equiv (-7, -24) \pmod{191}.
+\end{align*}
+
+Para $h_{5,7} = (0, 1) \in G(\mathbb{Z}/7\mathbb{Z})$, el c\'alculo directo da $\mathrm{gp}(h_{5,7}, 2) = (0^2 - 1^2, 0) = (-1, 0) = (6, 0)$, generando la \'orbita completa de per\'iodo $4$:
+
+\begin{center}
+{\small
+\begin{tabular}{|r|c|r|c|}
+\hline
+$k$ & $\mathrm{gp}(h_{5,7}, k)$ en $\mathbb{Z}/7\mathbb{Z}$ & $k + 2$ & $\mathrm{gp}(h_{5,7}, k + 2) = \mathrm{gn}(\mathrm{gp}(h_{5,7}, k))$ \\
+\hline
+0 & $(1, 0)$ & 2 & $(6, 0)$ \\
+1 & $(0, 1)$ & 3 & $(0, 6)$ \\
+\hline
+\end{tabular}
+}
+\end{center}
+
+Para $h_{5,191} = (15, 106) \in G(\mathbb{Z}/191\mathbb{Z})$, la evaluaci\'on exacta produce $\mathrm{gp}(h_{5,191}, 8) = (-1, 0) = (190, 0)$ y per\'iodo completo $16$:
+
+\begin{center}
+{\small
+\begin{tabular}{|r|c|r|c|}
+\hline
+$k$ & $\mathrm{gp}(h_{5,191}, k)$ en $\mathbb{Z}/191\mathbb{Z}$ & $k + 8$ & $\mathrm{gp}(h_{5,191}, k + 8) = \mathrm{gn}(\mathrm{gp}(h_{5,191}, k))$ \\
+\hline
+0 & $(1, 0)$ & 8 & $(190, 0)$ \\
+1 & $(15, 106)$ & 9 & $(176, 85)$ \\
+2 & $(67, 124)$ & 10 & $(124, 67)$ \\
+3 & $(85, 176)$ & 11 & $(106, 15)$ \\
+4 & $(0, 190)$ & 12 & $(0, 1)$ \\
+5 & $(106, 176)$ & 13 & $(85, 15)$ \\
+6 & $(124, 124)$ & 14 & $(67, 67)$ \\
+7 & $(176, 106)$ & 15 & $(15, 85)$ \\
+\hline
+\end{tabular}
+}
+\end{center}
+
+\paragraph{Paso 4.2 (Necesidad estricta de $\mathrm{gp}(z, T) = (1, 0)$ y caso frontera $T = 0$).}
+En $G(\mathbb{Z})$ con $z = (0, 1)$ y $T = 2$: $\mathrm{gp}((0, 1), 2) = (-1, 0) \ne (1, 0)$, mientras que $2 \bmod 2 = 0$ y $\mathrm{gp}((0, 1), 0) = (1, 0) \ne (-1, 0)$. As\'i, la hip\'otesis $\mathrm{gp}(z, T) = (1, 0)$ es estrictamente necesaria para la reducci\'on modular.
+
+Cabe se\~nalar adem\'as una precisi\'on notable sobre el caso frontera $T = 0$: el Teorema \#201 \emph{no} necesita asumir $0 < T$. En efecto, en aritm\'etica natural de Lean 4 se cumple por definici\'on $n \bmod 0 = n$ y $n / 0 = 0$, de modo que la identidad euclidiana $n = (n \bmod T) + T \cdot (n / T)$ (\path{Nat.mod_add_div}) sigue siendo v\'alida tambi\'en para $T = 0$, reduciendo $\mathrm{gp}(z, n) = \mathrm{gp}(z, n \bmod 0)$ a la reflexividad $\mathrm{gp}(z, n) = \mathrm{gp}(z, n)$.
+
+Asimismo, el argumento completo funciona sobre \emph{cualquier} anillo conmutativo $R$ porque solo utiliza las leyes de anillo conmutativo (asociatividad de $\mathrm{gm}$, elemento neutro $(1, 0)$ y la propiedad multiplicativa de $(-1, 0)$ en el Paso 3), sin invocar ninguna hip\'otesis de dominio de integridad ni de caracter\'istica prima, y sin depender del axioma cl\'asico de elecci\'on (\path{Classical.choice}).
+
+El script independiente \path{PRUEBAS/verificar_teorema_201_sympy.py} confirm\'o simb\'olicamente la asociatividad de $\mathrm{gm}$, verific\'o las tablas completas de $h_{5,7}$ y $h_{5,191}$ hasta $n = 99$ y valid\'o el testigo de necesidad (\texttt{TEOREMA\_201\_SYMPY\_OK}).
+
+\paragraph{Paso 4.3 (Aplicaci\'on a las fases con signo \texttt{phase7\_signed} y \texttt{phase191\_signed}).}
+Una consecuencia operativa directa del Teorema \#201 acoplado con el Motor 2 (\path{reduccion_semiperiodo_signo}) en el Bloque 1 del C\'odigo \#1 es la reducci\'on a la mitad del tama\~no de las tablas de b\'usqueda. En efecto, dado cualquier $a \in \mathbb{N}$ y un elemento $z \in G(R)$ con semiper\'iodo $h$ ($\mathrm{gp}(z, h) = (-1, 0)$), escribimos $r = a \bmod (2h) \in [0, 2h)$. Entonces se presentan exactamente dos casos:
+\begin{itemize}
+  \item Si $r < h$, entonces $r = a \bmod h$ y por el Teorema \#201 resulta $\mathrm{gp}(z, a) = \mathrm{gp}(z, r) = \mathrm{gp}(z, a \bmod h)$.
+  \item Si $h \le r < 2h$, entonces $r = (r - h) + h$ con $r - h = a \bmod h < h$, y por el Teorema \#201 seguido del Motor 2:
+  \[
+    \mathrm{gp}(z, a) = \mathrm{gp}(z, (r - h) + h) = \mathrm{gn}\bigl(\mathrm{gp}(z, r - h)\bigr) = \mathrm{gn}\bigl(\mathrm{gp}(z, a \bmod h)\bigr).
+  \]
+\end{itemize}
+As\'i, para $h_{5,7}$ ($h = 2$) toda potencia arbitraria $h_{5,7}^a$ es, salvo signo global $\mathrm{gn}$, uno de los $2$ valores $\{(1, 0), (0, 1)\}$; y para $h_{5,191}$ ($h = 8$) toda potencia arbitraria $h_{5,191}^a$ es, salvo signo global $\mathrm{gn}$, uno de los $8$ valores de la columna izquierda de la tabla anterior. Esta reducci\'on de la infinidad de exponentes $a \in \mathbb{N}$ a $2$ y $8$ fases base es el engranaje que habilita la exclusi\'on modular en $c = 1$ del Bloque 1.
+
+\section{Paso 5: Correspondencia formal constructiva en Lean 4.36.0 y alcance honesto}
+
+El paquete Lake \path{Teorema201ReduccionPeriodica} compila en serie (\path{LEAN_NUM_THREADS=1}, \texttt{-j 1}) con \path{EXIT_CODE_1 = 0}, \path{EXIT_CODE_2 = 0}, cero errores, cero advertencias, \texttt{0 sorry}, \texttt{0 sorryAx}, sin \path{native_decide}, \path{LEAN_ACTIVOS: 0} y sin usar \path{Classical.choice}:
+
+\begin{itemize}
+  \item Extracto puro (\path{Teorema201ReduccionPeriodica.lean}): declara \path{gp_mod_period} en \path{MILO.CierreFamilia_5a_17_661.Bloque1}, con axiomas [\path{propext}, \path{Quot.sound}].
+  \item M\'odulo verificado (\path{Teorema201ReduccionPeriodicaVerificado.lean}): implementa los Pasos 1--4 y el Teorema Maestro (\path{MILO.Teorema201.teorema_201_maestro}):
+\end{itemize}
+
+\begin{center}
+{\small
+\begin{tabular}{|p{5.5cm}|p{5.2cm}|p{3.9cm}|}
+\hline
+\textbf{Declaraci\'on Lean 4} & \textbf{Contenido verificado} & \textbf{Axiomas (\texttt{\#print axioms})} \\
+\hline
+\path{gp_mod_period} & Extracto puro: $\mathrm{gp}(z, n) = \mathrm{gp}(z, n \bmod T)$ & \path{propext}, \path{Quot.sound} \\
+\hline
+\path{reduccion_congruencia_y_potencias} & Motor 1: congruencia, desplazamiento y potencias & \path{propext}, \path{Quot.sound} \\
+\hline
+\path{reduccion_semiperiodo_signo} & Motor 2: semiper\'iodo $(-1, 0)$ $\Rightarrow$ per\'iodo $2h$ & \path{propext}, \path{Quot.sound} \\
+\hline
+\path{instanciacion_codigo1_mod7_y_mod191} & Motor 3: reducci\'on exacta de $h_{5,7}$ y $h_{5,191}$ & \path{propext}, \path{Quot.sound} \\
+\hline
+\path{necesidad_hipotesis_hT_teorema_201} & Motor 4: testigo $z = (0, 1)$, $T = 2$ en $G(\mathbb{Z})$ & \path{propext} \\
+\hline
+\path{teorema_201_maestro} & Integraci\'on completa del Teorema \#201 & \path{propext}, \path{Quot.sound} \\
+\hline
+\end{tabular}
+}
+\end{center}
+
+\paragraph{Cierre de alcance.}
+Queda demostrada y formalmente certificada en Lean 4.36.0 + Mathlib la totalidad del Teorema \#201 de MILO (\path{gp_mod_period}) y sus cuatro motores estructurales en el Bloque Modular 1 del C\'odigo \#1. El cierre global de $N_3$ y la resoluci\'on del problema $9/9$ estrictamente positivo para centros con $\omega(E) \ge 4$ permanecen fuera del alcance de este teorema individual.
+
+\end{document}

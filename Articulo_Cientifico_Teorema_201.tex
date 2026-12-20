@@ -1,0 +1,146 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,url}
+
+\setlength{\hoffset}{0cm}
+\setlength{\voffset}{0cm}
+\setlength{\oddsidemargin}{-0.04cm}
+\setlength{\evensidemargin}{-0.04cm}
+\setlength{\textwidth}{16cm}
+\setlength{\topmargin}{-0.04cm}
+\setlength{\headheight}{0cm}
+\setlength{\headsep}{0cm}
+\setlength{\textheight}{24.7cm}
+\setlength{\footskip}{1cm}
+\setlength{\emergencystretch}{3em}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
+
+\title{Teorema \#201 de MILO: Reducci\'on Peri\'odica Universal de Potencias Gaussianas sobre Anillos Conmutativos\\[0.35em]
+\large Teorema \#201 del \'Indice Maestro de MILO (\texttt{gp\_mod\_period})}
+\author{Guillermo Antonio Rojas Avil\'es\\
+MILO, Honda, Tolima, Colombia\\
+\url{https://cuadradosmagicos3x3.com/}}
+\date{19 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+En el marco del sistema de investigaci\'on MILO sobre el problema del cuadrado m\'agico $3\times 3$ de nueve cuadrados perfectos estrictamente positivos ($+z^2 > 0$, $z \in \mathbb{Z}_{>0}$, ocho sumas m\'agicas iguales y primitividad), presentamos el desarrollo algebraico completo y la verificaci\'on formal constructiva en Lean 4.36.0 + Mathlib del Teorema \#201 del \'Indice Maestro (\path{gp_mod_period}), perteneciente al Bloque Modular 1 del C\'odigo \#1 en el Nivel 3 (\path{FORMAL_N3/Codigo01_MILO661_Bloque1_Mod7_Normas_Barrera.lean}, l\'ineas 63--70). Para cualquier anillo conmutativo $R$, el anillo gaussiano $G(R) = R \times R$ y todo elemento $z \in G(R)$ con per\'iodo $T \in \mathbb{N}$ ($\mathrm{gp}(z, T) = (1, 0)$), demostramos que toda potencia $\mathrm{gp}(z, n)$ ($n \in \mathbb{N}$) se reduce incondicionalmente a $\mathrm{gp}(z, n \bmod T)$. Ampliamos el extracto puro con cuatro motores estructurales: (1) invariancia por congruencia, desplazamiento peri\'odico y ley de potencias iteradas; (2) reducci\'on de semiper\'iodo con cambio de signo ($\mathrm{gp}(z, h) = (-1, 0) \implies \mathrm{gp}(z, 2h) = (1, 0)$ y $\mathrm{gp}(z, n + h) = \mathrm{gn}(\mathrm{gp}(z, n))$); (3) instanciaci\'on directa sobre los generadores $h_{5,7} \in G(\mathbb{Z}/7\mathbb{Z})$ (per\'iodo $4$) y $h_{5,191} \in G(\mathbb{Z}/191\mathbb{Z})$ (per\'iodo $16$); y (4) testigo exacto de necesidad de $\mathrm{gp}(z, T) = (1, 0)$. Ambos m\'odulos Lean 4 compilan en serie con \texttt{0 sorry}, sin \path{native_decide} y \'unicamente axiomas constructivos (\path{propext} y \path{Quot.sound}, sin \path{Classical.choice}).
+\end{abstract}
+
+\noindent\textbf{Palabras clave:} cuadrado m\'agico $3\times 3$ de cuadrados, Nivel 3 ($N_3$), C\'odigo \#1, aritm\'etica gaussiana modular, reducci\'on peri\'odica, semiper\'iodo con signo, verificaci\'on formal constructiva, Lean 4.36.0, MILO.
+
+\section{Introducci\'on y alcance del resultado}
+
+El proyecto MILO estudia el problema del cuadrado m\'agico $3\times 3$ formado por nueve cuadrados perfectos estrictamente positivos ($+z^2 > 0$, $z \in \mathbb{Z}_{>0}$), distintos dos a dos, primitivos y con las ocho sumas m\'agicas iguales a $3E$. Con los niveles $N_1$ ($\omega(E) = 1$) y $N_2$ ($\omega(E) = 2$) cerrados, el Bloque Modular 1 del C\'odigo \#1 en el Nivel 3 ($N_3$, $\omega(E) = 3$) analiza la familia $L = 5^a \cdot 17 \cdot 661$ ($a \ge 1$) mediante reducciones de fase gaussiana m\'odulo los primos $7$ y $191$.
+
+Para colapsar la infinidad de exponentes $a \in \mathbb{N}$ a un conjunto finito de restos sin p\'erdida de generalidad, \path{FORMAL_N3/Codigo01_MILO661_Bloque1_Mod7_Normas_Barrera.lean} construye la aritm\'etica gaussiana gen\'erica $G(R) = R \times R$ sobre un anillo conmutativo arbitrario $R$, con producto $\mathrm{gm}((a, b), (c, d)) = (ac - bd, ad + bc)$, negaci\'on $\mathrm{gn}(a, b) = (-a, -b)$ y potenciaci\'on recursiva $\mathrm{gp}(z, 0) = (1, 0)$, $\mathrm{gp}(z, n + 1) = \mathrm{gm}(\mathrm{gp}(z, n), z)$. El teorema central de esa capa es el \textbf{Teorema \#201} (\path{gp_mod_period}).
+
+\paragraph{Enunciado formal del Teorema \#201.}
+Sea $R$ un anillo conmutativo, $z \in G(R)$ y $T, n \in \mathbb{N}$. Si $\mathrm{gp}(z, T) = (1, 0)$, entonces
+\begin{equation}\label{eq:mod_period_201}
+  \mathrm{gp}(z, n) = \mathrm{gp}(z, n \bmod T).
+\end{equation}
+
+En el m\'odulo verificado \path{Teorema201ReduccionPeriodicaVerificado.lean}, integramos \path{gp_mod_period} con cuatro motores estructurales y un Teorema Maestro:
+\begin{itemize}
+  \item \textbf{Motor 1} (\path{reduccion_congruencia_y_potencias}): invariancia por congruencia $a \bmod T = b \bmod T \implies \mathrm{gp}(z, a) = \mathrm{gp}(z, b)$, desplazamiento $\mathrm{gp}(z, a + Tk) = \mathrm{gp}(z, a)$ y ley multiplicativa $\mathrm{gp}(z, ab) = \mathrm{gp}(\mathrm{gp}(z, a), b)$.
+  \item \textbf{Motor 2} (\path{reduccion_semiperiodo_signo}): reducci\'on autom\'atica desde un semiper\'iodo con signo $\mathrm{gp}(z, h) = (-1, 0)$ al per\'iodo $2h$ y negaci\'on $\mathrm{gp}(z, n + h) = \mathrm{gn}(\mathrm{gp}(z, n))$.
+  \item \textbf{Motor 3} (\path{instanciacion_codigo1_mod7_y_mod191}): aplicaci\'on concreta a $h_{5,7} = (0, 1) \in G(\mathbb{Z}/7\mathbb{Z})$ y $h_{5,191} = (15, 106) \in G(\mathbb{Z}/191\mathbb{Z})$.
+  \item \textbf{Motor 4} (\path{necesidad_hipotesis_hT_teorema_201}): testigo en $G(\mathbb{Z})$ que prueba la necesidad estricta de $\mathrm{gp}(z, T) = (1, 0)$.
+\end{itemize}
+
+\paragraph{Delimitaci\'on honesta del alcance.}
+Este paquete certifica de manera incondicional y constructiva la reducci\'on peri\'odica universal \path{gp_mod_period} sobre cualquier anillo conmutativo $R$, su extensi\'on a semiper\'iodos con signo y sus instanciaciones en $\mathbb{Z}/7\mathbb{Z}$ y $\mathbb{Z}/191\mathbb{Z}$ del C\'odigo \#1. No cierra por s\'i solo la totalidad de $N_3$ ni resuelve el problema abierto $9/9$ estrictamente positivo para centros con $\omega(E) \ge 4$.
+
+\section{Estructura algebraica, ley de potencias y semiper\'iodos (Motores 1 y 2)}
+
+La demostraci\'on de \eqref{eq:mod_period_201} descansa en tres hechos puramente ecuacionales en $G(R)$:
+\begin{enumerate}
+  \item \textbf{Asociatividad de $\mathrm{gm}$:} $\mathrm{gm}(\mathrm{gm}(x, y), z) = \mathrm{gm}(x, \mathrm{gm}(y, z))$ (verificable componente a componente por axiomas de anillo conmutativo).
+  \item \textbf{Aditividad de exponentes:} $\mathrm{gp}(z, a + b) = \mathrm{gm}(\mathrm{gp}(z, a), \mathrm{gp}(z, b))$, por inducci\'on sobre $b$ usando asociatividad y que $(1, 0)$ es neutro derecho de $\mathrm{gm}$.
+  \item \textbf{Invariancia de m\'ultiplos del per\'iodo:} si $\mathrm{gp}(z, T) = (1, 0)$, entonces $\mathrm{gp}(z, T \cdot k) = (1, 0)$ para todo $k \in \mathbb{N}$ (Teorema \#200 de MILO).
+\end{enumerate}
+Escribiendo $n = (n \bmod T) + T \cdot (n / T)$ por la divisi\'on euclidiana en $\mathbb{N}$ (\path{Nat.mod_add_div}), resulta
+\begin{align*}
+  \mathrm{gp}(z, n)
+  &= \mathrm{gm}\bigl(\mathrm{gp}(z, n \bmod T),\; \mathrm{gp}(z, T \cdot (n / T))\bigr)\\
+  &= \mathrm{gm}\bigl(\mathrm{gp}(z, n \bmod T),\; (1, 0)\bigr)
+   = \mathrm{gp}(z, n \bmod T).
+\end{align*}
+
+\paragraph{Proposici\'on 1 (Motor 2 — Reducci\'on desde semiper\'iodo con signo).}
+Si $\mathrm{gp}(z, h) = (-1, 0)$ en $G(R)$, entonces:
+\[
+  \mathrm{gp}(z, 2h) = (1, 0), \qquad
+  \mathrm{gp}(z, n + h) = \mathrm{gn}(\mathrm{gp}(z, n)), \qquad
+  \mathrm{gp}(z, n) = \mathrm{gp}(z, n \bmod 2h).
+\]
+En efecto, $\mathrm{gp}(z, 2h) = \mathrm{gm}((-1, 0), (-1, 0)) = ((-1)(-1) - 0, 0) = (1, 0)$, y para cualquier $n$, $\mathrm{gp}(z, n + h) = \mathrm{gm}(\mathrm{gp}(z, n), (-1, 0)) = (-\mathrm{gp}(z, n)_1, -\mathrm{gp}(z, n)_2) = \mathrm{gn}(\mathrm{gp}(z, n))$. Aplicando entonces el Teorema \#201 con $T = 2h$ se obtiene la reducci\'on peri\'odica completa.
+
+\section{Instanciaci\'on en el C\'odigo \#1 ($\mathbb{Z}/7\mathbb{Z}$ y $\mathbb{Z}/191\mathbb{Z}$) y necesidad (Motores 3 y 4)}
+
+En el Bloque Modular 1 del C\'odigo \#1, el generador normalizado del primo $5$ satisface $\mathrm{gp}(h_{5,7}, 2) = (-1, 0)$ en $G(\mathbb{Z}/7\mathbb{Z})$ y $\mathrm{gp}(h_{5,191}, 8) = (-1, 0)$ en $G(\mathbb{Z}/191\mathbb{Z})$. El Motor 3 (\path{instanciacion_codigo1_mod7_y_mod191}) aplica directamente el Motor 2 y el Teorema \#201 para reducir toda potencia arbitraria a los restos m\'odulo $4$ y m\'odulo $16$, respectivamente:
+
+\begin{center}
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|c|c|p{6.2cm}|}
+\hline
+\textbf{Generador} & \textbf{Anillo} & $h$ & $2h$ & \textbf{Primeros $h$ estados $\mathrm{gp}(z, k)$ ($0 \le k < h$)} \\
+\hline
+$h_{5,7} = (0, 1)$ & $\mathbb{Z}/7\mathbb{Z}$ & $2$ & $4$ & $(1, 0)$, $(0, 1)$ \\
+\hline
+$h_{5,191} = (15, 106)$ & $\mathbb{Z}/191\mathbb{Z}$ & $8$ & $16$ & $(1, 0)$, $(15, 106)$, $(67, 124)$, $(85, 176)$, $(0, 190)$, $(106, 176)$, $(124, 124)$, $(176, 106)$ \\
+\hline
+\end{tabular}
+}
+\end{center}
+
+Por otro lado, el Motor 4 (\path{necesidad_hipotesis_hT_teorema_201}) muestra en $G(\mathbb{Z})$ que omitir la hip\'otesis $\mathrm{gp}(z, T) = (1, 0)$ invalida la reducci\'on: para $z = (0, 1)$ y $T = 2$ se tiene $\mathrm{gp}((0, 1), 2) = (-1, 0) \ne (1, 0) = \mathrm{gp}((0, 1), 2 \bmod 2)$.
+
+El script independiente \path{PRUEBAS/verificar_teorema_201_sympy.py} verific\'o simb\'olicamente la asociatividad de $\mathrm{gm}$, comprob\'o las \'orbitas exactas de $h_{5,7}$ y $h_{5,191}$ hasta $n = 99$ y valid\'o el testigo de necesidad (\texttt{TEOREMA\_201\_SYMPY\_OK}).
+
+\section{Verificaci\'on formal constructiva en Lean 4.36.0 + Mathlib}
+
+La compilaci\'on en serie (\path{LEAN_NUM_THREADS=1}, \texttt{lake env lean -j 1}) de los dos m\'odulos del paquete —el extracto puro \path{Teorema201ReduccionPeriodica.lean} y la extensi\'on verificada \path{Teorema201ReduccionPeriodicaVerificado.lean}— finaliz\'o en primera pasada con \path{EXIT_CODE_1 = 0}, \path{EXIT_CODE_2 = 0}, cero errores, cero advertencias, \texttt{0 sorry}, \texttt{0 sorryAx}, sin \path{native_decide} y \path{LEAN_ACTIVOS: 0}. Destaca que \textbf{ninguna declaraci\'on requiere \path{Classical.choice}}:
+
+\begin{center}
+{\small
+\begin{tabular}{|p{5.5cm}|p{5.3cm}|p{3.9cm}|}
+\hline
+\textbf{Declaraci\'on Lean 4} & \textbf{Contenido matem\'atico} & \textbf{Axiomas (\texttt{\#print axioms})} \\
+\hline
+\path{gp_mod_period} & Extracto puro del Teorema \#201: $\mathrm{gp}(z, n) = \mathrm{gp}(z, n \bmod T)$ & \path{propext}, \path{Quot.sound} \\
+\hline
+\path{reduccion_congruencia_y_potencias} & Motor 1: congruencia, desplazamiento y ley de potencias & \path{propext}, \path{Quot.sound} \\
+\hline
+\path{reduccion_semiperiodo_signo} & Motor 2: semiper\'iodo $(-1, 0)$ $\Rightarrow$ per\'iodo $2h$ y signo & \path{propext}, \path{Quot.sound} \\
+\hline
+\path{instanciacion_codigo1_mod7_y_mod191} & Motor 3: reducci\'on exacta de $h_{5,7}$ y $h_{5,191}$ & \path{propext}, \path{Quot.sound} \\
+\hline
+\path{necesidad_hipotesis_hT_teorema_201} & Motor 4: testigo $z = (0, 1)$, $T = 2$ en $G(\mathbb{Z})$ & \path{propext} \\
+\hline
+\path{teorema_201_maestro} & Integraci\'on completa del Teorema \#201 y motores & \path{propext}, \path{Quot.sound} \\
+\hline
+\end{tabular}
+}
+\end{center}
+
+\begin{thebibliography}{9}
+\bibitem{milo_cod1_b1}
+G. A. Rojas Avil\'es, \emph{C\'odigo \#1, Bloque Modular 1: Aritm\'etica gaussiana y reducci\'on peri\'odica (\texttt{gp\_mod\_period})}, m\'odulo interno \path{FORMAL_N3/Codigo01_MILO661_Bloque1_Mod7_Normas_Barrera.lean}, l\'ineas 63--70, Proyecto MILO, Honda, Tolima, Colombia.
+
+\bibitem{milo_indice201}
+G. A. Rojas Avil\'es, \emph{\'Indice Maestro de Teoremas de MILO}, entrada \#201 (Secci\'on C\'odigo \#1), \path{INDICE_TEOREMAS_MILO.md} y \path{PRUEBAS/indice_teoremas_milo.json}, Proyecto MILO.
+
+\bibitem{milo_demo201}
+G. A. Rojas Avil\'es, \emph{Demostraci\'on Completa del Teorema \#201 de MILO: Reducci\'on Peri\'odica Universal de Potencias Gaussianas}, documento adjunto \path{Demostracion_Completa_Teorema_201.pdf}, Proyecto MILO, 19 de diciembre de 2026.
+
+\bibitem{milo_sympy201}
+G. A. Rojas Avil\'es, \emph{Verificaci\'on simb\'olica y aritm\'etica exacta del Teorema \#201}, script interno \path{PRUEBAS/verificar_teorema_201_sympy.py}, Proyecto MILO, 19 de diciembre de 2026.
+\end{thebibliography}
+
+\end{document}
